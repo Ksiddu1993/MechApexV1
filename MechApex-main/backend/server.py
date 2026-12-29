@@ -992,16 +992,16 @@ async def ai_recommend(body: AiIn, u=Depends(current_user)):
         raise HTTPException(status_code=500, detail=f"AI error: {e}")
 
 
-website_dir = ROOT_DIR.parent / "website"
-if website_dir.exists():
-    app.mount("/", StaticFiles(directory=str(website_dir), html=True), name="website")
-
 app.include_router(api_router)
 
 app.add_middleware(
     CORSMiddleware, allow_credentials=True, allow_origins=["*"],
     allow_methods=["*"], allow_headers=["*"],
 )
+
+website_dir = ROOT_DIR.parent / "website"
+if website_dir.exists():
+    app.mount("/", StaticFiles(directory=str(website_dir), html=True), name="website")
 
 logging.basicConfig(level=logging.INFO)
 
