@@ -1,0 +1,52 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - copilot/rebuild-login-fixed-apk
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Install Android build packages
+        run: |
+          sdkmanager="$(find /usr/local/lib/android/sdk/cmdline-tools -type f -name sdkmanager -print -quit)"
+          "$sdkmanager" --install "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
+
+      - name: Install frontend dependencies
+        working-directory: MechApex-main/frontend
+        run: |
+          corepack enable
+          yarn install --frozen-lockfile
+
+      - name: Build arm64 APK
+        working-directory: MechApex-main/frontend/android
+        run: bash ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mechapex-android-apk-v1.0.1
+          path: MechApex-main/frontend/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
